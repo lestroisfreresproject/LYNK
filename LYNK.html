@@ -1,0 +1,820 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LYNK — Connecte ton monde</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+ --bg:#080811;--panel:#11111f;--panel2:#19192b;
+ --purple:#914cff;--blue:#398bff;--text:#f6f5ff;
+ --muted:#9292aa;--border:#292940;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:Arial,sans-serif}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+button:disabled{opacity:.5;cursor:not-allowed}
+.hidden{display:none!important}
+.topbar{
+ position:sticky;top:0;z-index:20;height:68px;
+ display:flex;align-items:center;justify-content:space-between;
+ padding:0 4%;background:#0b0b16ed;backdrop-filter:blur(16px);
+ border-bottom:1px solid var(--border)
+}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:39px;height:39px;object-fit:contain}
+.logo-text{
+ font-size:27px;font-weight:950;letter-spacing:2px;
+ background:linear-gradient(100deg,var(--purple),var(--blue));
+ -webkit-background-clip:text;background-clip:text;color:transparent
+}
+.layout{
+ max-width:1450px;margin:auto;padding:23px 18px;
+ display:grid;grid-template-columns:215px minmax(0,760px) 245px;gap:20px
+}
+.sidebar,.rightbar{position:sticky;top:88px;height:max-content}
+.nav-item{
+ padding:13px;border-radius:12px;margin-bottom:6px;
+ color:var(--muted);cursor:pointer;display:flex;align-items:center;gap:12px;
+ transition:.2s
+}
+.nav-item:hover,.nav-item.active{background:#241b3d;color:white}
+.nav-item.active{border-left:3px solid var(--purple)}
+.panel,.post,.community-card{
+ background:linear-gradient(145deg,#141422,#10101b);
+ border:1px solid var(--border);border-radius:17px;padding:17px;margin-bottom:16px
+}
+.panel-glow{box-shadow:0 0 35px #844cff0c}
+.feed-title{font-size:27px;margin:6px 0 19px}
+.section-title{font-size:19px;margin-bottom:13px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+input,textarea,select{
+ width:100%;padding:12px;margin:6px 0;border-radius:11px;
+ background:var(--panel2);color:white;border:1px solid var(--border);outline:none
+}
+textarea{min-height:90px;resize:vertical}
+input:focus,textarea:focus,select:focus{border-color:var(--purple)}
+.btn{
+ border:0;border-radius:11px;padding:11px 16px;color:white;font-weight:bold;
+ background:linear-gradient(110deg,var(--purple),var(--blue));
+ box-shadow:0 5px 20px #754cff25
+}
+.btn.secondary{background:var(--panel2);border:1px solid var(--border);box-shadow:none}
+.btn.danger{background:#8c2945}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.wrap{flex-wrap:wrap}
+.avatar{
+ width:43px;height:43px;object-fit:cover;border-radius:50%;
+ background:linear-gradient(135deg,var(--purple),var(--blue));
+ display:grid;place-items:center;flex-shrink:0;font-weight:bold
+}
+.post-head{display:flex;align-items:center;gap:11px;margin-bottom:13px}
+.post-content{white-space:pre-wrap;line-height:1.65;overflow-wrap:anywhere}
+.post-footer{display:flex;gap:17px;flex-wrap:wrap;margin-top:15px;padding-top:12px;border-top:1px solid var(--border)}
+.action{background:none;border:0;color:var(--muted);padding:4px 0}
+.action:hover{color:#c6a9ff}
+.empty{text-align:center;color:var(--muted);padding:30px}
+.auth-screen{min-height:85vh;display:grid;place-items:center;padding:20px}
+.auth-card{
+ width:100%;max-width:430px;background:var(--panel);
+ border:1px solid var(--border);border-radius:22px;padding:30px;
+ box-shadow:0 0 70px #754cff18
+}
+.auth-card h1{margin:20px 0 8px}
+.auth-card .btn{width:100%;margin-top:10px}
+.auth-switch{background:none;border:0;color:#bda0ff;width:100%;padding:17px}
+.banner{
+ width:100%;height:190px;object-fit:cover;border-radius:14px;
+ background:linear-gradient(110deg,#352052,#153c72)
+}
+.profile-top{margin-top:-36px;padding-left:18px;position:relative}
+.profile-top .avatar{width:88px;height:88px;border:5px solid var(--panel);font-size:25px}
+.profile-bio{margin:12px 0;white-space:pre-wrap}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0 17px}
+.tab{
+ border:1px solid var(--border);background:var(--panel2);color:white;
+ border-radius:10px;padding:10px 14px
+}
+.tab.active{background:#32204f;border-color:var(--purple)}
+.video-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.video-card{
+ background:var(--panel);border:1px solid var(--border);
+ border-radius:15px;overflow:hidden;min-width:0
+}
+.video-thumb{width:100%;aspect-ratio:16/9;object-fit:cover;background:#000;display:block}
+.video-card-info{padding:12px}
+.video-vertical{height:min(76vh,760px);overflow-y:auto;scroll-snap-type:y mandatory;border-radius:15px}
+.video-vertical .video-card{scroll-snap-align:start;margin-bottom:12px}
+.video-vertical video{width:100%;height:min(76vh,760px);object-fit:contain;background:#000;display:block}
+.watch-player video{width:100%;max-height:70vh;background:#000;border-radius:13px}
+.community-card{cursor:pointer;transition:.2s}
+.community-card:hover{border-color:var(--purple);transform:translateY(-2px)}
+.community-link{display:block;color:var(--muted);text-decoration:none;padding:8px 0}
+.community-link:hover{color:white}
+.watch-layout{display:grid;grid-template-columns:minmax(0,1fr) 230px;gap:14px}
+.small-video{display:flex;gap:10px;margin-bottom:12px;cursor:pointer}
+.small-video img{width:105px;aspect-ratio:16/9;object-fit:cover;border-radius:8px;background:#222}
+footer{color:var(--muted);font-size:12px;padding:15px}
+#toast{
+ position:fixed;bottom:20px;left:50%;transform:translateX(-50%);
+ background:#242039;border:1px solid #554080;border-radius:12px;
+ padding:12px 18px;z-index:50;display:none;max-width:90%
+}
+@media(max-width:1100px){
+ .layout{grid-template-columns:180px minmax(0,1fr)}
+ .rightbar{display:none}
+}
+@media(max-width:700px){
+ .layout{display:block;padding:12px 9px}
+ .sidebar{position:static;display:flex;overflow-x:auto;gap:4px;margin-bottom:13px}
+ .nav-item{white-space:nowrap;margin:0;padding:11px}
+ .nav-item span:last-child{display:none}
+ .video-grid{grid-template-columns:1fr}
+ .watch-layout{display:block}
+ .topbar{padding:0 12px}
+ .logo-text{font-size:23px}
+ .banner{height:140px}
+}
+</style>
+</head>
+<body>
+
+<header class="topbar">
+ <div class="brand">
+  <img src="logo.png" alt="Logo LYNK" onerror="this.style.display='none'">
+  <div class="logo-text">LYNK</div>
+ </div>
+ <div class="row">
+  <span id="headerUser" class="muted"></span>
+  <button id="loginHeader" class="btn secondary" onclick="showAuth()">Connexion</button>
+  <button id="logoutBtn" class="btn hidden" onclick="logout()">Déconnexion</button>
+ </div>
+</header>
+
+<section id="authScreen" class="auth-screen">
+ <div class="auth-card">
+  <div class="brand">
+   <img src="logo.png" alt="" onerror="this.style.display='none'">
+   <div class="logo-text">LYNK</div>
+  </div>
+  <h1 id="authTitle">Bienvenue sur LYNK</h1>
+  <p class="muted" id="authSubtitle">Connecte ton monde.</p>
+  <form id="authForm">
+   <input id="username" placeholder="Nom d'utilisateur" maxlength="24" class="hidden">
+   <input id="email" type="email" placeholder="Adresse e-mail" required>
+   <input id="password" type="password" placeholder="Mot de passe" minlength="6" required>
+   <button id="authSubmit" class="btn">Se connecter</button>
+  </form>
+  <button id="authSwitch" class="auth-switch" onclick="toggleAuth()">Pas encore de compte ? S'inscrire</button>
+  <p id="message" class="muted"></p>
+ </div>
+</section>
+
+<div id="app" class="layout hidden">
+<aside class="sidebar">
+ <div class="nav-item active" data-page="feed" onclick="showPage('feed',this)">🏠 <span>Accueil</span></div>
+ <div class="nav-item" data-page="watch" onclick="showPage('watch',this)">▶️ <span>Regarder</span></div>
+ <div class="nav-item" data-page="videos" onclick="showPage('videos',this)">🎬 <span>Vidéos</span></div>
+ <div class="nav-item" data-page="explore" onclick="showPage('explore',this)">🔎 <span>Découvrir</span></div>
+ <div class="nav-item" data-page="communities" onclick="showPage('communities',this)">🌐 <span>Communautés</span></div>
+ <div class="nav-item" data-page="profile" onclick="showPage('profile',this)">👤 <span>Mon profil</span></div>
+ <div id="adminNav" class="nav-item hidden" data-page="admin" onclick="showPage('admin',this)">🛡️ <span>Administration</span></div>
+</aside>
+
+<main>
+<section id="feedPage">
+ <h1 class="feed-title">Ton fil d'actualité</h1>
+ <div class="panel panel-glow">
+  <h3 class="section-title">Quoi de neuf ?</h3>
+  <textarea id="postContent" placeholder="Partage quelque chose avec le monde..."></textarea>
+  <div class="row between">
+   <span class="muted">✦ Ton espace, tes idées</span>
+   <button class="btn" onclick="createPost()">Publier</button>
+  </div>
+ </div>
+ <div id="posts"><div class="empty">Chargement...</div></div>
+</section>
+
+<section id="watchPage" class="hidden">
+ <h1 class="feed-title">Regarder</h1>
+ <p class="muted">Découvre les vidéos publiées sur LYNK.</p>
+ <div class="tabs">
+  <button class="tab active" onclick="watchSort('new',this)">Récentes</button>
+  <button class="tab" onclick="watchSort('long',this)">Vidéos longues</button>
+ </div>
+ <div class="watch-layout">
+  <div id="watchPlayer" class="panel watch-player">
+   <div class="empty">Choisis une vidéo pour commencer.</div>
+  </div>
+  <div id="watchSuggestions"></div>
+ </div>
+</section>
+
+<section id="videosPage" class="hidden">
+ <h1 class="feed-title">LYNK Vidéos</h1>
+ <div class="panel panel-glow">
+  <h3 class="section-title">Publier une vidéo</h3>
+  <input id="videoTitle" placeholder="Titre de ta vidéo">
+  <textarea id="videoDescription" placeholder="Description de la vidéo"></textarea>
+  <select id="videoOrientation">
+   <option value="vertical">Format vertical</option>
+   <option value="horizontal">Format horizontal</option>
+  </select>
+  <input id="videoFile" type="file" accept="video/*">
+  <p class="muted">Durée maximale : 30 minutes. La taille dépend de ton offre de stockage.</p>
+  <button id="uploadVideoBtn" class="btn" onclick="uploadVideo()">Publier ma vidéo</button>
+  <p id="videoStatus" class="muted"></p>
+ </div>
+ <div class="tabs">
+  <button id="vTab" class="tab active" onclick="videoMode('vertical')">⬆ Fil vertical</button>
+  <button id="hTab" class="tab" onclick="videoMode('horizontal')">↔ Fil horizontal</button>
+ </div>
+ <div id="verticalFeed" class="video-vertical"></div>
+ <div id="horizontalFeed" class="video-grid hidden"></div>
+</section>
+
+<section id="explorePage" class="hidden">
+ <h1 class="feed-title">Découvrir</h1>
+ <div class="panel">
+  <h3 class="section-title">Trouver une communauté</h3>
+  <input id="searchInput" placeholder="Rechercher..." oninput="searchCommunities()">
+  <div id="exploreCommunities"></div>
+ </div>
+</section>
+
+<section id="communitiesPage" class="hidden">
+ <h1 class="feed-title">Communautés</h1>
+ <div class="panel">
+  <h3 class="section-title">Créer ton espace</h3>
+  <input id="communityName" placeholder="Nom de la communauté" maxlength="50">
+  <textarea id="communityDescription" placeholder="Description"></textarea>
+  <select id="communityPrivate">
+   <option value="false">🌍 Publique</option>
+   <option value="true">🔒 Privée</option>
+  </select>
+  <button class="btn" onclick="createCommunity()">Créer une communauté</button>
+ </div>
+ <div id="communityList"></div>
+ <div id="communityDetail" class="hidden">
+  <button class="btn secondary" onclick="closeCommunity()">← Retour</button>
+  <div id="communityContent"></div>
+ </div>
+</section>
+
+<section id="profilePage" class="hidden">
+ <h1 class="feed-title">Mon profil</h1>
+ <div class="panel">
+  <img id="profileBanner" class="banner" alt="Bannière">
+  <div class="profile-top">
+   <img id="profileAvatar" class="avatar" alt="Photo de profil">
+   <h2 id="profileName" style="margin-top:9px">Membre LYNK</h2>
+   <p id="profileBio" class="profile-bio muted"></p>
+   <a id="profileWebsite" class="muted" target="_blank"></a>
+  </div>
+ </div>
+ <div class="panel">
+  <h3 class="section-title">Personnaliser mon profil</h3>
+  <label class="muted">Nom d'utilisateur</label>
+  <input id="editUsername" maxlength="24" placeholder="Ton pseudo">
+  <label class="muted">Biographie</label>
+  <textarea id="editBio" maxlength="300" placeholder="Présente-toi en quelques mots..."></textarea>
+  <label class="muted">Lien personnel</label>
+  <input id="editWebsite" placeholder="https://...">
+  <label class="muted">Photo de profil</label>
+  <input id="avatarFile" type="file" accept="image/*">
+  <label class="muted">Bannière</label>
+  <input id="bannerFile" type="file" accept="image/*">
+  <button class="btn" onclick="saveProfile()">Enregistrer mon profil</button>
+  <p id="profileStatus" class="muted"></p>
+ </div>
+ <h2 class="section-title">Mes vidéos</h2>
+ <div id="myVideos" class="video-grid"></div>
+ <h2 class="section-title">Mes publications</h2>
+ <div id="myPosts"></div>
+</section>
+
+<section id="adminPage" class="hidden">
+ <h1 class="feed-title">Administration LYNK</h1>
+ <div class="panel">
+  <h3 class="section-title">Signalements</h3>
+  <div id="adminReports">Chargement...</div>
+ </div>
+ <div class="panel">
+  <h3 class="section-title">Communautés</h3>
+  <div id="adminCommunities"></div>
+ </div>
+</section>
+</main>
+
+<aside class="rightbar">
+ <div class="panel panel-glow">
+  <h3 class="section-title">Bienvenue sur LYNK</h3>
+  <p class="muted">Un monde pour partager, créer et découvrir.</p>
+ </div>
+ <div class="panel">
+  <h3 class="section-title">Nos espaces</h3>
+  <a class="community-link" href="https://discord.gg/WeTvpGFhYr" target="_blank">👑 Discord LTF</a>
+  <a class="community-link" href="https://discord.gg/UHsh7P5hbr" target="_blank">🐉 Paradis des Dragons</a>
+  <a class="community-link" href="https://www.youtube.com/@LTF-x2s" target="_blank">▶ YouTube LTF</a>
+  <a class="community-link" href="https://www.youtube.com/@YZENNXXIV" target="_blank">▶ YZENNXXIV</a>
+  <a class="community-link" href="https://www.youtube.com/@Nexor0fficiel54k" target="_blank">▶ Nexor</a>
+ </div>
+ <footer>LYNK © 2026 · Connecte ton monde.</footer>
+</aside>
+</div>
+
+<div id="toast"></div>
+
+<script>
+const SUPABASE_URL="https://bpzpcdqmsvfrqiacqhuk.supabase.co";
+const SUPABASE_KEY="sb_publishable_iHs6FLF0oReZE9_Mc4S0ag_3FHTdCV0";
+const client=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+
+let currentUser=null,profile={},allVideos=[],allCommunities=[];
+let currentCommunity=null,activeVideoMode="vertical",watchVideos=[];
+
+const $=id=>document.getElementById(id);
+function toast(t){
+ const el=$("toast");el.textContent=t;el.style.display="block";
+ clearTimeout(window.toastTimer);
+ window.toastTimer=setTimeout(()=>el.style.display="none",3500);
+}
+function node(tag,text,className){
+ const e=document.createElement(tag);
+ if(text!==undefined)e.textContent=text;
+ if(className)e.className=className;
+ return e;
+}
+function avatarUrl(url,name){
+ if(url)return url;
+ return "";
+}
+function safeUrl(url){
+ try{const u=new URL(url);return ["http:","https:"].includes(u.protocol)?u.href:""}
+ catch{return ""}
+}
+
+// AUTHENTIFICATION
+let authMode="login";
+function showAuth(){$("authScreen").classList.remove("hidden");$("app").classList.add("hidden")}
+function toggleAuth(){
+ authMode=authMode==="login"?"signup":"login";
+ $("authTitle").textContent=authMode==="signup"?"Créer un compte":"Bienvenue sur LYNK";
+ $("authSubtitle").textContent=authMode==="signup"?"Rejoins LYNK.":"Connecte ton monde.";
+ $("username").classList.toggle("hidden",authMode!=="signup");
+ $("username").required=authMode==="signup";
+ $("authSubmit").textContent=authMode==="signup"?"Créer mon compte":"Se connecter";
+ $("authSwitch").textContent=authMode==="signup"?"Déjà un compte ? Connexion":"Pas encore de compte ? S'inscrire";
+ $("message").textContent="";
+}
+$("authForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const email=$("email").value.trim(),password=$("password").value;
+ const username=$("username").value.trim();
+ $("authSubmit").disabled=true;
+ try{
+  if(authMode==="signup"){
+   const {data,error}=await client.auth.signUp({email,password,options:{data:{username}}});
+   if(error)throw error;
+   $("message").textContent=data.session?"Compte créé !":"Vérifie tes e-mails pour confirmer ton compte.";
+  }else{
+   const {error}=await client.auth.signInWithPassword({email,password});
+   if(error)throw error;
+  }
+ }catch(err){$("message").textContent=err.message}
+ finally{$("authSubmit").disabled=false}
+});
+async function logout(){await client.auth.signOut()}
+function showLoggedOut(){
+ currentUser=null;
+ $("app").classList.add("hidden");$("authScreen").classList.remove("hidden");
+ $("loginHeader").classList.remove("hidden");$("logoutBtn").classList.add("hidden");
+ $("headerUser").textContent="";
+}
+async function openApp(user){
+ currentUser=user;
+ $("authScreen").classList.add("hidden");$("app").classList.remove("hidden");
+ $("loginHeader").classList.add("hidden");$("logoutBtn").classList.remove("hidden");
+ $("headerUser").textContent=user.user_metadata?.username||user.email||"";
+ await loadProfile();
+ await Promise.all([loadPosts(),loadCommunities(),loadVideos(),checkStaff()]);
+}
+function showPage(page,el){
+ ["feed","watch","videos","explore","communities","profile","admin"].forEach(p=>{
+  $(p+"Page").classList.toggle("hidden",p!==page);
+ });
+ document.querySelectorAll(".nav-item").forEach(n=>n.classList.remove("active"));
+ if(el)el.classList.add("active");
+ if(page==="watch")renderWatch();
+ if(page==="profile")loadMyContent();
+ if(page==="admin")loadAdmin();
+}
+
+// PROFILS
+async function loadProfile(){
+ const {data,error}=await client.from("profiles").select("*").eq("id",currentUser.id).maybeSingle();
+ if(error)console.warn("Profil:",error.message);
+ profile=data||{};
+ if(!data){
+  const username=currentUser.user_metadata?.username||"Membre LYNK";
+  const result=await client.from("profiles").upsert({id:currentUser.id,username},{onConflict:"id"});
+  if(result.error)console.warn(result.error.message);
+  profile={username};
+ }
+ const name=profile.username||currentUser.user_metadata?.username||"Membre LYNK";
+ $("profileName").textContent=name;
+ $("profileBio").textContent=profile.bio||"Aucune biographie pour le moment.";
+ $("profileWebsite").textContent=profile.website||"";
+ $("profileWebsite").href=safeUrl(profile.website)||"#";
+ $("profileWebsite").classList.toggle("hidden",!safeUrl(profile.website));
+ $("editUsername").value=name;
+ $("editBio").value=profile.bio||"";
+ $("editWebsite").value=profile.website||"";
+ $("profileAvatar").src=profile.avatar_url||"";
+ $("profileBanner").src=profile.banner_url||"";
+ $("profileAvatar").onerror=()=>{$("profileAvatar").removeAttribute("src")};
+ $("profileBanner").onerror=()=>{$("profileBanner").style.background="linear-gradient(110deg,#352052,#153c72)"};
+}
+async function uploadImage(file,bucket){
+ if(!file)return null;
+ if(!file.type.startsWith("image/"))throw new Error("Choisis un fichier image.");
+ if(file.size>5*1024*1024)throw new Error("Image trop lourde : maximum 5 Mo.");
+ const ext=(file.name.split(".").pop()||"jpg").replace(/[^a-z0-9]/gi,"");
+ const path=currentUser.id+"/"+crypto.randomUUID()+"."+ext;
+ const {error}=await client.storage.from(bucket).upload(path,file,{upsert:false,contentType:file.type});
+ if(error)throw error;
+ return client.storage.from(bucket).getPublicUrl(path).data.publicUrl;
+}
+async function saveProfile(){
+ $("profileStatus").textContent="Enregistrement...";
+ try{
+  const username=$("editUsername").value.trim();
+  if(!username)throw new Error("Entre un pseudo.");
+  let avatar=profile.avatar_url||null,banner=profile.banner_url||null;
+  const avatarFile=$("avatarFile").files[0],bannerFile=$("bannerFile").files[0];
+  if(avatarFile)avatar=await uploadImage(avatarFile,"avatars");
+  if(bannerFile)banner=await uploadImage(bannerFile,"banners");
+  const bio=$("editBio").value.trim();
+  const website=$("editWebsite").value.trim();
+  if(website&&!safeUrl(website))throw new Error("Le lien doit commencer par https:// ou http://.");
+  const newProfile={id:currentUser.id,username,bio,website,avatar_url:avatar,banner_url:banner,updated_at:new Date().toISOString()};
+  const {error}=await client.from("profiles").upsert(newProfile,{onConflict:"id"});
+  if(error)throw error;
+  const authUpdate=await client.auth.updateUser({data:{username}});
+  if(authUpdate.error)console.warn(authUpdate.error.message);
+  profile=newProfile;
+  await loadProfile();
+  $("headerUser").textContent=username;
+  $("avatarFile").value="";$("bannerFile").value="";
+  $("profileStatus").textContent="Profil enregistré !";
+  toast("Ton profil a été mis à jour.");
+ }catch(err){$("profileStatus").textContent="Erreur : "+err.message}
+}
+
+// PUBLICATIONS
+async function createPost(){
+ const content=$("postContent").value.trim();
+ if(!content)return toast("Écris quelque chose avant de publier.");
+ const {error}=await client.from("posts").insert({user_id:currentUser.id,content});
+ if(error)return toast("Publication impossible : "+error.message);
+ $("postContent").value="";loadPosts();toast("Publication envoyée !");
+}
+async function loadPosts(){
+ const box=$("posts");box.innerHTML='<div class="empty">Chargement...</div>';
+ const {data,error}=await client.from("posts").select("*").order("created_at",{ascending:false}).limit(50);
+ if(error){box.textContent=error.message;return}
+ box.innerHTML="";
+ if(!data?.length){box.innerHTML='<div class="empty">Aucune publication pour le moment.</div>';return}
+ const ids=[...new Set(data.map(p=>p.user_id))];
+ const {data:profiles}=await client.from("profiles").select("id,username,avatar_url").in("id",ids);
+ const map=Object.fromEntries((profiles||[]).map(p=>[p.id,p]));
+ for(const p of data){
+  const prof=map[p.user_id]||{},name=prof.username||"Membre LYNK";
+  const card=node("article",undefined,"post");
+  const head=node("div",undefined,"post-head");
+  const av=node("img",undefined,"avatar");av.src=prof.avatar_url||"";av.alt="";
+  const info=node("div");
+  info.append(node("strong",name),node("div",new Date(p.created_at).toLocaleString("fr-FR"),"muted"));
+  head.append(av,info);
+  const body=node("p",p.content||"","post-content");
+  const footer=node("div",undefined,"post-footer");
+  const like=node("button","♡ J'aime","action");
+  like.onclick=()=>toggleLike(p.id,like);
+  const comments=node("button","💬 Commenter","action");
+  comments.onclick=()=>showComments(p.id);
+  const report=node("button","⚑ Signaler","action");
+  report.onclick=()=>reportPost(p.id);
+  footer.append(like,comments,report);
+  if(p.user_id===currentUser.id){
+   const del=node("button","Supprimer","action");del.onclick=()=>deletePost(p.id);footer.append(del);
+  }
+  card.append(head,body,footer);
+  box.append(card);
+ }
+ loadMyLikes();
+}
+async function loadMyLikes(){
+ const {data}=await client.from("likes").select("post_id").eq("user_id",currentUser.id);
+ const liked=new Set((data||[]).map(x=>x.post_id));
+ const {data:posts}=await client.from("posts").select("id").order("created_at",{ascending:false}).limit(50);
+ document.querySelectorAll("#posts .post").forEach((el,i)=>{
+  if(posts?.[i]&&liked.has(posts[i].id))el.querySelector(".post-footer button").textContent="♥ Aimé";
+ });
+}
+async function toggleLike(id,btn){
+ const {data,error}=await client.from("likes").select("id").eq("post_id",id).eq("user_id",currentUser.id).maybeSingle();
+ if(error)return toast(error.message);
+ if(data){
+  const r=await client.from("likes").delete().eq("id",data.id);
+  if(r.error)return toast(r.error.message);
+  btn.textContent="♡ J'aime";
+ }else{
+  const r=await client.from("likes").insert({post_id:id,user_id:currentUser.id});
+  if(r.error)return toast(r.error.message);
+  btn.textContent="♥ Aimé";
+ }
+}
+async function deletePost(id){
+ if(!confirm("Supprimer cette publication ?"))return;
+ const {error}=await client.from("posts").delete().eq("id",id).eq("user_id",currentUser.id);
+ if(error)return toast(error.message);
+ loadPosts();
+}
+async function showComments(postId){
+ const {data,error}=await client.from("comments").select("*").eq("post_id",postId).order("created_at");
+ if(error)return toast(error.message);
+ const old=(data||[]).map(c=>c.content).join("\n\n");
+ const text=prompt("Commentaires existants :\n"+(old||"Aucun commentaire.")+"\n\nÉcris ton commentaire :");
+ if(!text?.trim())return;
+ const {error:insertError}=await client.from("comments").insert({post_id:postId,user_id:currentUser.id,content:text.trim()});
+ if(insertError)return toast(insertError.message);
+ toast("Commentaire publié.");
+}
+async function reportPost(postId){
+ const reason=prompt("Pourquoi souhaites-tu signaler cette publication ?");
+ if(!reason?.trim())return;
+ const {error}=await client.from("community_reports").insert({
+  reporter_id:currentUser.id,post_id:postId,reason:reason.trim(),details:"Signalement d'une publication"
+ });
+ if(error)return toast(error.message);
+ toast("Signalement envoyé.");
+}
+
+// VIDEOS
+function getDuration(file){
+ return new Promise((resolve,reject)=>{
+  const v=document.createElement("video"),url=URL.createObjectURL(file);
+  v.preload="metadata";
+  v.onloadedmetadata=()=>{const d=v.duration;URL.revokeObjectURL(url);resolve(d)};
+  v.onerror=()=>{URL.revokeObjectURL(url);reject(new Error("Vidéo illisible."))};
+  v.src=url;
+ });
+}
+async function uploadVideo(){
+ const file=$("videoFile").files[0],title=$("videoTitle").value.trim();
+ if(!file||!title)return toast("Ajoute une vidéo et un titre.");
+ if(!file.type.startsWith("video/"))return toast("Format vidéo invalide.");
+ if(file.size>50*1024*1024)return toast("Fichier supérieur à 50 Mo : il faut configurer l'envoi adapté ou augmenter la limite Supabase.");
+ const btn=$("uploadVideoBtn");btn.disabled=true;
+ $("videoStatus").textContent="Préparation de la vidéo...";
+ let path=null;
+ try{
+  const duration=await getDuration(file);
+  if(duration>1800)throw new Error("La vidéo dépasse 30 minutes.");
+  path=currentUser.id+"/"+crypto.randomUUID()+"."+(file.name.split(".").pop()||"mp4");
+  $("videoStatus").textContent="Envoi...";
+  const {error:up}=await client.storage.from("videos").upload(path,file,{contentType:file.type,upsert:false});
+  if(up)throw up;
+  const url=client.storage.from("videos").getPublicUrl(path).data.publicUrl;
+  const {error}=await client.from("videos").insert({
+   user_id:currentUser.id,title,description:$("videoDescription").value.trim(),
+   video_url:url,storage_path:path,duration:Math.round(duration),
+   orientation:$("videoOrientation").value
+  });
+  if(error)throw error;
+  $("videoTitle").value="";$("videoDescription").value="";$("videoFile").value="";
+  $("videoStatus").textContent="Vidéo publiée !";
+  toast("Ta vidéo est en ligne.");loadVideos();
+ }catch(err){
+  if(path)await client.storage.from("videos").remove([path]);
+  $("videoStatus").textContent="Erreur : "+err.message;
+ }finally{btn.disabled=false}
+}
+function videoMode(mode){
+ activeVideoMode=mode;
+ $("verticalFeed").classList.toggle("hidden",mode!=="vertical");
+ $("horizontalFeed").classList.toggle("hidden",mode!=="horizontal");
+ $("vTab").classList.toggle("active",mode==="vertical");
+ $("hTab").classList.toggle("active",mode==="horizontal");
+}
+async function loadVideos(){
+ $("verticalFeed").innerHTML='<div class="empty">Chargement...</div>';
+ $("horizontalFeed").innerHTML="";
+ const {data,error}=await client.from("videos").select("*").order("created_at",{ascending:false}).limit(80);
+ if(error){$("verticalFeed").textContent=error.message;return}
+ allVideos=data||[];
+ renderVideos();
+ renderWatch();
+}
+function makeVideoCard(v,vertical=false){
+ const card=node("article",undefined,"video-card");
+ const video=node("video");video.src=v.video_url;video.controls=true;video.preload="metadata";video.playsInline=true;
+ if(vertical)video.className="vertical-player";
+ else video.className="video-thumb";
+ const info=node("div",undefined,"video-card-info");
+ const title=node("strong",v.title);
+ const desc=node("p",v.description||"","muted");
+ const time=node("p",Math.floor((v.duration||0)/60)+" min","muted");
+ const open=node("button","▶ Regarder","action");
+ open.onclick=()=>playVideo(v);
+ info.append(title,desc,time,open);
+ if(v.user_id===currentUser.id){
+  const del=node("button","Supprimer","action");del.onclick=()=>deleteVideo(v);info.append(del);
+ }
+ card.append(video,info);return card;
+}
+function renderVideos(){
+ $("verticalFeed").innerHTML="";$("horizontalFeed").innerHTML="";
+ const vertical=allVideos.filter(v=>v.orientation==="vertical");
+ const horizontal=allVideos.filter(v=>v.orientation==="horizontal");
+ vertical.forEach(v=>$("verticalFeed").append(makeVideoCard(v,true)));
+ horizontal.forEach(v=>$("horizontalFeed").append(makeVideoCard(v)));
+ if(!vertical.length)$("verticalFeed").innerHTML='<div class="empty">Aucune vidéo verticale.</div>';
+ if(!horizontal.length)$("horizontalFeed").innerHTML='<div class="empty">Aucune vidéo horizontale.</div>';
+}
+async function deleteVideo(v){
+ if(!confirm("Supprimer cette vidéo ?"))return;
+ const {error}=await client.from("videos").delete().eq("id",v.id).eq("user_id",currentUser.id);
+ if(error)return toast(error.message);
+ await client.storage.from("videos").remove([v.storage_path]);
+ loadVideos();
+}
+function watchSort(mode,el){
+ document.querySelectorAll("#watchPage .tab").forEach(t=>t.classList.remove("active"));
+ el.classList.add("active");
+ watchVideos=[...allVideos];
+ if(mode==="long")watchVideos.sort((a,b)=>(b.duration||0)-(a.duration||0));
+ else watchVideos.sort((a,b)=>new Date(b.created_at)-new Date(a.created_at));
+ renderWatchList();
+}
+function renderWatch(){
+ watchVideos=[...allVideos];
+ renderWatchList();
+}
+function renderWatchList(){
+ const box=$("watchSuggestions");box.innerHTML="";
+ if(!watchVideos.length){box.innerHTML='<div class="empty">Aucune vidéo pour le moment.</div>';return}
+ watchVideos.forEach(v=>{
+  const item=node("div",undefined,"small-video");
+  const img=node("img");img.src=v.thumbnail_url||"";
+  const info=node("div");
+  info.append(node("strong",v.title),node("p",Math.floor((v.duration||0)/60)+" min","muted"));
+  item.append(img,info);item.onclick=()=>playVideo(v);box.append(item);
+ });
+}
+function playVideo(v){
+ const box=$("watchPlayer");box.innerHTML="";
+ const player=node("video");player.src=v.video_url;player.controls=true;player.autoplay=true;player.playsInline=true;
+ const title=node("h2",v.title);title.style.margin="12px 0";
+ const desc=node("p",v.description||"","muted");
+ box.append(player,title,desc);
+ showPage("watch",document.querySelector('[data-page="watch"]'));
+}
+
+// COMMUNAUTES
+async function createCommunity(){
+ const name=$("communityName").value.trim();
+ if(!name)return toast("Entre un nom.");
+ const slug=name.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+ const {error}=await client.from("communities").insert({
+  name,slug,description:$("communityDescription").value.trim(),
+  owner_id:currentUser.id,is_private:$("communityPrivate").value==="true"
+ });
+ if(error)return toast("Création impossible : "+error.message);
+ $("communityName").value="";$("communityDescription").value="";
+ toast("Communauté créée !");loadCommunities();
+}
+async function loadCommunities(){
+ const {data,error}=await client.from("communities").select("*").order("created_at",{ascending:false});
+ if(error){$("communityList").textContent=error.message;return}
+ allCommunities=data||[];
+ renderCommunityList(allCommunities,$("communityList"));
+ renderCommunityList(allCommunities,$("exploreCommunities"));
+}
+function renderCommunityList(items,box){
+ box.innerHTML="";
+ if(!items.length){box.innerHTML='<div class="empty">Aucune communauté trouvée.</div>';return}
+ items.forEach(c=>{
+  const card=node("div",undefined,"community-card");
+  card.append(node("h3",c.name),node("p",c.description||"","muted"),node("p",c.is_private?"🔒 Privée":"🌍 Publique","muted"));
+  card.onclick=()=>openCommunity(c);box.append(card);
+ });
+}
+function searchCommunities(){
+ const q=$("searchInput").value.toLowerCase();
+ renderCommunityList(allCommunities.filter(c=>(c.name||"").toLowerCase().includes(q)|| (c.description||"").toLowerCase().includes(q)),$("exploreCommunities"));
+}
+async function openCommunity(c){
+ currentCommunity=c;
+ $("communityList").classList.add("hidden");$("communityDetail").classList.remove("hidden");
+ const box=$("communityContent");box.innerHTML="";
+ box.append(node("h2",c.name),node("p",c.description||"","muted"));
+ const {data:membership,error}=await client.from("community_members").select("*").eq("community_id",c.id).eq("user_id",currentUser.id).maybeSingle();
+ if(error){box.append(node("p",error.message,"muted"));return}
+ const member=!!membership;
+ const join=node("button",member?"Quitter":"Rejoindre","btn");
+ join.onclick=async()=>{
+  if(member){
+   const {error}=await client.from("community_members").delete().eq("community_id",c.id).eq("user_id",currentUser.id);
+   if(error)return toast(error.message);
+  }else{
+   if(c.is_private)return toast("Cette communauté est privée.");
+   const {error}=await client.from("community_members").insert({community_id:c.id,user_id:currentUser.id,role:"member"});
+   if(error)return toast(error.message);
+  }
+  openCommunity(c);
+ };
+ box.append(join);
+ if(member){
+  const area=node("textarea");area.placeholder="Publie dans cette communauté...";
+  const pub=node("button","Publier","btn");
+  pub.onclick=async()=>{
+   if(!area.value.trim())return;
+   const {error}=await client.from("community_posts").insert({community_id:c.id,user_id:currentUser.id,content:area.value.trim()});
+   if(error)return toast(error.message);
+   openCommunity(c);
+  };
+  box.append(area,pub);
+  const {data:posts,error:postError}=await client.from("community_posts").select("*").eq("community_id",c.id).order("created_at",{ascending:false});
+  if(postError)box.append(node("p",postError.message,"muted"));
+  (posts||[]).forEach(p=>box.append(node("article",p.content,"post")));
+ }
+}
+function closeCommunity(){
+ $("communityDetail").classList.add("hidden");$("communityList").classList.remove("hidden");
+ currentCommunity=null;
+}
+
+// CONTENU DU PROFIL
+async function loadMyContent(){
+ const {data:posts}=await client.from("posts").select("*").eq("user_id",currentUser.id).order("created_at",{ascending:false}).limit(30);
+ $("myPosts").innerHTML="";
+ (posts||[]).forEach(p=>$("myPosts").append(node("article",p.content,"post")));
+ $("myVideos").innerHTML="";
+ allVideos.filter(v=>v.user_id===currentUser.id).forEach(v=>$("myVideos").append(makeVideoCard(v)));
+}
+
+// ADMINISTRATION
+async function checkStaff(){
+ const {data,error}=await client.from("admin_roles").select("role").eq("user_id",currentUser.id);
+ const staff=!error&&(data||[]).some(x=>["founder","admin","moderator"].includes(x.role));
+ $("adminNav").classList.toggle("hidden",!staff);
+}
+async function loadAdmin(){
+ const {data:reports,error}=await client.from("community_reports").select("*").order("created_at",{ascending:false}).limit(100);
+ const box=$("adminReports");box.innerHTML="";
+ if(error){box.textContent=error.message;return}
+ if(!reports?.length)box.textContent="Aucun signalement.";
+ (reports||[]).forEach(r=>{
+  const item=node("div",undefined,"post");
+  item.append(node("strong",r.reason),node("p",r.details||"","muted"),node("p","Statut : "+r.status,"muted"));
+  const btn=node("button","Marquer comme traité","btn");
+  btn.onclick=async()=>{
+   const {error}=await client.from("community_reports").update({status:"resolved"}).eq("id",r.id);
+   if(error)return toast(error.message);
+   loadAdmin();
+  };
+  item.append(btn);box.append(item);
+ });
+ const {data:communities}=await client.from("communities").select("*").order("created_at",{ascending:false});
+ $("adminCommunities").innerHTML="";
+ (communities||[]).forEach(c=>{
+  const item=node("div",undefined,"post");
+  const del=node("button","Supprimer","btn danger");
+  del.onclick=async()=>{
+   if(!confirm("Supprimer cette communauté ?"))return;
+   const {error}=await client.from("communities").delete().eq("id",c.id);
+   if(error)return toast(error.message);
+   loadAdmin();loadCommunities();
+  };
+  item.append(node("strong",c.name),del);$("adminCommunities").append(item);
+ });
+}
+
+async function start(){
+ const {data:{session}}=await client.auth.getSession();
+ if(session?.user)await openApp(session.user);
+ else showLoggedOut();
+ client.auth.onAuthStateChange((_event,session)=>{
+  if(session?.user)openApp(session.user);
+  else showLoggedOut();
+ });
+}
+start();
+</script>
+</body>
+</html>
